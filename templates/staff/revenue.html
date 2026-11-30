@@ -2,7 +2,8 @@
 {% from "_macros.html" import pie_chart %}
 {% block content %}
 <h1>Revenue comparison — {{ airline }}</h1>
-<p class="muted">Direct sales: bought by the customer. Indirect sales: bought through a booking agent.</p>
+<p class="muted">Direct sales: bought by the customer. Indirect sales: bought through a booking agent.
+  Calculated by the stored procedure <code>airline_revenue_split</code>.</p>
 <div class="grid">
   {% for title, data, id in [('Last month', month, 'pieMonth'), ('Last year', year, 'pieYear')] %}
   <div class="card">

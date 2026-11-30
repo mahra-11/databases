@@ -100,6 +100,11 @@ INSERT INTO flight (airline_name, flight_num, departure_time, arrival_time, pric
     ('Delta', 601, TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '12:00:00'), TIMESTAMP(CURDATE() + INTERVAL 7 DAY, '12:00:00') + INTERVAL 15 HOUR, 6300, 'Upcoming', 1, 'JFK', 'PVG'),
     ('Delta', 602, TIMESTAMP(CURDATE() + INTERVAL 25 DAY, '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL 25 DAY, '08:00:00') + INTERVAL 6 HOUR, 450, 'Upcoming', 1, 'JFK', 'LAX');
 
+-- These are historical tickets (many for flights that have already flown), so
+-- the ticket_before_insert trigger's purchase checks are switched off while
+-- they load and switched back on right after. The web app never sets this.
+SET @skip_ticket_checks = 1;
+
 INSERT INTO ticket (airline_name, flight_num, customer_email, booking_agent_email, purchase_date) VALUES
     ('China Eastern', 101, 'alice@example.com', NULL, NOW() - INTERVAL 310 DAY - INTERVAL 0 MINUTE),
     ('China Eastern', 101, 'bob@example.com', 'agent1@example.com', NOW() - INTERVAL 320 DAY - INTERVAL 37 MINUTE),
@@ -183,3 +188,5 @@ INSERT INTO ticket (airline_name, flight_num, customer_email, booking_agent_emai
     ('Air China', 302, 'carol@example.com', 'agent4@example.com', NOW() - INTERVAL 47 DAY - INTERVAL 214 MINUTE),
     ('Delta', 601, 'david@example.com', 'agent8@example.com', NOW() - INTERVAL 3 DAY - INTERVAL 267 MINUTE),
     ('Delta', 502, 'emma@example.com', 'agent8@example.com', NOW() - INTERVAL 18 DAY - INTERVAL 320 MINUTE);
+
+SET @skip_ticket_checks = NULL;

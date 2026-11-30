@@ -3,7 +3,7 @@ purchase, monthly bar-chart data, form date parsing)."""
 from datetime import date, datetime, timedelta
 
 import config
-from db import get_db, query_all
+from db import InputError, get_db, query_all, trigger_message  # noqa: F401 (InputError is re-exported)
 
 # Common SELECT for showing flights: joins the airports (for city names) and
 # the airplane (for capacity) and counts the tickets already sold.
@@ -19,10 +19,6 @@ FLIGHT_SELECT = """
     JOIN airport aa  ON aa.name = f.arrival_airport
     JOIN airplane ap ON ap.id = f.airplane_id AND ap.airline_name = f.airline_name
 """
-
-
-class InputError(ValueError):
-    """Raised when a form value is invalid; the message is shown to the user."""
 
 
 # ---------- form parsing ----------
@@ -110,7 +106,8 @@ def purchase_ticket(airline_name, flight_num, customer_email, agent_email=None):
     """Create a ticket in a single transaction. Raises InputError on failure.
 
     The flight row is locked (SELECT ... FOR UPDATE) so two buyers cannot take
-    the last seat at the same time.
+    the last seat at the same time. The ticket_before_insert trigger repeats
+    these checks inside MySQL; if it refuses the ticket, its message is shown.
     """
     conn = get_db()
     try:
@@ -145,8 +142,11 @@ def purchase_ticket(airline_name, flight_num, customer_email, agent_email=None):
             ticket_id = cur.lastrowid
         conn.commit()
         return ticket_id
-    except Exception:
+    except Exception as exc:
         conn.rollback()
+        message = trigger_message(exc)
+        if message:
+            raise InputError(message) from exc
         raise
 
 

@@ -9,6 +9,20 @@ from flask import g
 
 import config
 
+# MySQL error number for SIGNAL SQLSTATE '45000' (raised by our triggers).
+TRIGGER_ERROR = 1644
+
+
+class InputError(ValueError):
+    """Raised when a form value or action is invalid; the message is shown to the user."""
+
+
+def trigger_message(exc):
+    """If exc is a SIGNAL raised by one of our triggers, return its message, else None."""
+    if isinstance(exc, pymysql.err.MySQLError) and exc.args and exc.args[0] == TRIGGER_ERROR:
+        return exc.args[1]
+    return None
+
 
 def get_db():
     if "db" not in g:
@@ -44,7 +58,8 @@ def query_one(sql, args=()):
 
 
 def execute(sql, args=()):
-    """Run an INSERT/UPDATE/DELETE and commit. Returns the last inserted id."""
+    """Run an INSERT/UPDATE/DELETE and commit. Returns the last inserted id.
+    If a trigger refuses the change, raises InputError with the trigger's message."""
     conn = get_db()
     try:
         with conn.cursor() as cur:
@@ -52,6 +67,18 @@ def execute(sql, args=()):
             last_id = cur.lastrowid
         conn.commit()
         return last_id
-    except Exception:
+    except Exception as exc:
         conn.rollback()
+        message = trigger_message(exc)
+        if message:
+            raise InputError(message) from exc
         raise
+
+
+def call_proc(name, args=()):
+    """CALL a stored procedure and return the rows of its result.
+    name is always a fixed procedure name from our code, never user input."""
+    placeholders = ", ".join(["%s"] * len(args))
+    with get_db().cursor() as cur:
+        cur.execute("CALL {}({})".format(name, placeholders), args)
+        return cur.fetchall()

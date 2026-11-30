@@ -131,6 +131,7 @@ INSERT INTO ticket (airline_name, flight_num, customer_email, booking_agent_emai
 VALUES (%s, %s, %s, NULL, NOW());
 COMMIT;
 ```
+The `ticket_before_insert` trigger (see the end of this file) checks the same rules again inside MySQL during the INSERT.
 The purchase is rejected, and the transaction rolled back, if the flight doesn't exist, has already departed, is full, or its status is not `Upcoming` or `Delayed` (so `In Progress`, `Arrived` and `Cancelled` flights cannot be bought).
 
 ### 4. Track my spending — `GET /customer/spending`
@@ -179,13 +180,18 @@ SELECT 1 FROM customer WHERE email = %s;                                   -- cu
 Then it runs the same purchase transaction as for customers, with `booking_agent_email = me`.
 
 ### 4. View my commission — `GET /agent/commission`
-Shows the past 30 days by default, or a date range the user enters.
+Shows the past 30 days by default, or a date range the user enters. Uses the **stored procedure** `agent_commission`:
 ```sql
-SELECT COUNT(*) AS tickets, COALESCE(SUM(f.price), 0) * 0.10 AS commission
-FROM ticket t JOIN flight f ON f.airline_name = t.airline_name AND f.flight_num = t.flight_num
-WHERE t.booking_agent_email = %s AND t.purchase_date >= %s AND t.purchase_date < %s
+CALL agent_commission(%s, %s, %s, 0.10);   -- agent email, start, end (exclusive), commission rate
 ```
-Average commission per ticket = commission / tickets (computed in Python).
+The procedure runs:
+```sql
+SELECT COUNT(*)                                      AS tickets,
+       COALESCE(SUM(f.price), 0) * p_rate            AS commission,
+       COALESCE(SUM(f.price) * p_rate / COUNT(*), 0) AS average
+FROM ticket t JOIN flight f ON f.airline_name = t.airline_name AND f.flight_num = t.flight_num
+WHERE t.booking_agent_email = p_agent AND t.purchase_date >= p_start AND t.purchase_date < p_end;
+```
 
 ### 5. View top customers — `GET /agent/top-customers`
 ```sql
@@ -330,12 +336,17 @@ GROUP BY ym ORDER BY ym;
 ```
 
 ### 9. Comparison of revenue earned — `GET /staff/revenue`
-Direct sales have `booking_agent_email IS NULL`. Indirect sales were made through an agent. The query runs once for the last month and once for the last year, and each result is shown as a pie chart.
+Direct sales have `booking_agent_email IS NULL`. Indirect sales were made through an agent. Uses the **stored procedure** `airline_revenue_split`, called once for the last month and once for the last year; each result is shown as a pie chart.
+```sql
+CALL airline_revenue_split(%s, 1);    -- my_airline, last 1 month
+CALL airline_revenue_split(%s, 12);   -- my_airline, last 12 months
+```
+The procedure runs:
 ```sql
 SELECT COALESCE(SUM(CASE WHEN t.booking_agent_email IS NULL     THEN f.price END), 0) AS direct,
        COALESCE(SUM(CASE WHEN t.booking_agent_email IS NOT NULL THEN f.price END), 0) AS indirect
 FROM ticket t JOIN flight f ON f.airline_name = t.airline_name AND f.flight_num = t.flight_num
-WHERE t.airline_name = %s AND t.purchase_date >= NOW() - INTERVAL 1 MONTH   -- or 1 YEAR
+WHERE t.airline_name = p_airline AND t.purchase_date >= NOW() - INTERVAL p_months MONTH;
 ```
 
 ### 10. View top destinations — `GET /staff/destinations`
@@ -374,3 +385,22 @@ JOIN booking_agent b ON b.email = w.agent_email WHERE w.airline_name = %s ORDER 
 ```
 
 ### 13. Logout — see above.
+
+---
+
+## Triggers (defined in `sql/schema.sql`)
+
+### `ticket_before_insert` — BEFORE INSERT ON ticket
+Runs for every new ticket, from the app or from any other client. It looks up the flight and its airplane, then
+raises `SIGNAL SQLSTATE '45000'` with a message if:
+* the flight doesn't exist,
+* `departure_time <= NOW()` (already departed),
+* `status` is not `Upcoming` or `Delayed`,
+* `SELECT COUNT(*) FROM ticket WHERE airline_name = NEW.airline_name AND flight_num = NEW.flight_num` is already `>= seats` (full),
+* `NEW.booking_agent_email` is set but there's no matching row in `booking_agent_works_for` for that airline.
+
+The app turns the error (MySQL error 1644) into the message shown to the user (`trigger_message` in `db.py`).
+
+### `flight_before_insert` / `flight_before_update` — ON flight
+Raise an error if `NEW.arrival_time <= NEW.departure_time` or `NEW.departure_airport = NEW.arrival_airport`.
+

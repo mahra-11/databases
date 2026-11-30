@@ -6,7 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 
 import config
 from auth_utils import agent_airlines, login_required
-from db import query_all, query_one
+from db import call_proc, query_all, query_one
 from queries import (FLIGHT_SELECT, InputError, end_exclusive, location_condition,
                      parse_date, parse_date_range, parse_int, purchase_ticket,
                      search_upcoming_flights)
@@ -135,15 +135,11 @@ def commission():
         flash(str(e), "error")
         return redirect(url_for("agent.commission"))
 
-    row = query_one(
-        """SELECT COUNT(*) AS tickets, COALESCE(SUM(f.price), 0) * %s AS commission
-           FROM ticket t JOIN flight f ON f.airline_name = t.airline_name AND f.flight_num = t.flight_num
-           WHERE t.booking_agent_email = %s AND t.purchase_date >= %s AND t.purchase_date < %s""",
-        (RATE, me, start, end_exclusive(end)),
-    )
+    # Stored procedure agent_commission (defined in sql/schema.sql).
+    row = call_proc("agent_commission", (me, start, end_exclusive(end), RATE))[0]
     tickets = row["tickets"]
     total = float(row["commission"] or 0)
-    average = total / tickets if tickets else 0
+    average = float(row["average"] or 0)
     return render_template("agent/commission.html", tickets=tickets, total=total, average=average,
                            start=start, end=end, custom=custom, rate=RATE)
 

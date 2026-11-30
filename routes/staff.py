@@ -7,7 +7,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 
 import config
 from auth_utils import login_required, permission_required, staff_airline
-from db import execute, get_db, query_all, query_one
+from db import call_proc, execute, get_db, query_all, query_one
 from queries import (FLIGHT_SELECT, InputError, end_exclusive,
                      location_condition, monthly_series, parse_date_range, parse_datetime,
                      parse_int)
@@ -370,19 +370,13 @@ def reports():
 def revenue():
     airline = my_airline()
 
-    def split(interval):
-        row = query_one(
-            """SELECT COALESCE(SUM(CASE WHEN t.booking_agent_email IS NULL THEN f.price END), 0) AS direct,
-                      COALESCE(SUM(CASE WHEN t.booking_agent_email IS NOT NULL THEN f.price END), 0) AS indirect
-               FROM ticket t
-               JOIN flight f ON f.airline_name = t.airline_name AND f.flight_num = t.flight_num
-               WHERE t.airline_name = %s AND t.purchase_date >= NOW() - INTERVAL {}""".format(interval),
-            (airline,),
-        )
+    def split(months):
+        # Stored procedure airline_revenue_split (defined in sql/schema.sql).
+        row = call_proc("airline_revenue_split", (airline, months))[0]
         return {"direct": float(row["direct"]), "indirect": float(row["indirect"])}
 
     return render_template("staff/revenue.html", airline=airline,
-                           month=split("1 MONTH"), year=split("1 YEAR"))
+                           month=split(1), year=split(12))
 
 
 # ---------- 10. View top destinations ----------

@@ -68,13 +68,39 @@ The handout allows small additions to support the features:
 
 Booking agents earn a fixed **10%** commission on the flight price (`COMMISSION_RATE` in `config.py`).
 
+## Triggers and stored procedures
+
+Both are created by `sql/schema.sql`, so the normal setup installs them.
+
+| Name | Type | What it does |
+|---|---|---|
+| `ticket_before_insert` | Trigger (before INSERT on `ticket`) | MySQL itself refuses a ticket when the flight is **full**, has **already departed**, has a status other than **Upcoming/Delayed**, or when the selling **agent doesn't work for that airline**. It raises an error with a message, which the app shows to the user. This protects the data even if someone skips the web app. |
+| `flight_before_insert`, `flight_before_update` | Triggers on `flight` | Refuse a flight whose arrival is not after its departure, or that departs from and arrives at the same airport. |
+| `agent_commission(agent, start, end, rate)` | Stored procedure | Returns an agent's tickets sold, total commission and average commission per ticket for a date range. Used by the agent's **View my commission** page. |
+| `airline_revenue_split(airline, months)` | Stored procedure | Returns an airline's direct and indirect (through agents) revenue for the last N months. Used by the staff **Revenue** page. |
+
+The app also checks the same purchase rules first, so it can show a clear message. The trigger is a second
+line of defense inside the database. `sql/sample_data.sql` switches the ticket checks off only while it
+loads historical tickets for flights that have already flown (`SET @skip_ticket_checks = 1`), then switches them back on.
+
+To see a trigger work directly in MySQL (flight 205 is full):
+```sql
+INSERT INTO ticket (airline_name, flight_num, customer_email) VALUES ('China Eastern', 205, 'david@example.com');
+-- ERROR 1644 (45000): Sorry, that flight is sold out.
+```
+To call a procedure directly:
+```sql
+CALL agent_commission('agent1@example.com', NOW() - INTERVAL 30 DAY, NOW(), 0.10);
+CALL airline_revenue_split('China Eastern', 12);
+```
+
 ## Files
 
 | File | What's in it |
 |---|---|
 | `app.py` | Creates the Flask app, registers the route modules, template filters and error pages. Run it to start the server. |
 | `config.py` | Database connection settings (from environment variables), secret key, commission rate, flight statuses, permission names. |
-| `db.py` | Opens one MySQL connection per request and provides `query_all`, `query_one` and `execute`. All SQL uses `%s` parameters. |
+| `db.py` | Opens one MySQL connection per request and provides `query_all`, `query_one`, `execute` and `call_proc` (calls a stored procedure). Turns errors raised by our triggers into messages for the user. All SQL uses `%s` parameters. |
 | `auth_utils.py` | MD5 password hashing, the `login_required(user_type)` and `permission_required(permission)` decorators, and helpers that look up a staff member's airline or an agent's airlines. |
 | `queries.py` | Shared code: the common flight `SELECT`, upcoming-flight search, the ticket purchase transaction (capacity check), form parsing/validation and month-by-month chart data. |
 | `routes/public.py` | Public pages: home page, flight search and flight status. A `/home` route sends logged-in users to their own home page. |
@@ -91,7 +117,7 @@ Booking agents earn a fixed **10%** commission on the flight price (`COMMISSION_
 | `templates/staff/*.html` | Staff pages: `home`, `flights`, `flight_customers`, `create_flight`, `change_status`, `add_airplane`, `add_airport`, `booking_agents`, `frequent_customers`, `reports`, `revenue`, `destinations`, `permissions`, `add_agent`. |
 | `static/style.css` | Page styling. |
 | `static/chart.umd.js` | Chart.js 4.4.1 (MIT license), bundled so the charts also work without internet access. |
-| `sql/schema.sql` | `CREATE TABLE` statements. |
+| `sql/schema.sql` | `CREATE TABLE` statements, plus the triggers and stored procedures (see below). |
 | `sql/sample_data.sql` | Sample airlines, airports, airplanes, users, flights and tickets. |
 | `requirements.txt` | Python packages: Flask, PyMySQL, and cryptography (needed for MySQL 8+ logins). |
 | `DEPLOY.md` | Step-by-step guide for hosting the app on PythonAnywhere. |
