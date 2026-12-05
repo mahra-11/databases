@@ -1,8 +1,6 @@
 # Air Ticket Reservation System (CSCI-SHU 213, Project Part 3)
 
-A web application for the air ticket reservation system, built with **Python / Flask** and **MySQL**
-on top of the posted Part 2 relational schema. It supports three types of users: customers,
-booking agents and airline staff. Each one has their own home page and use cases.
+
 
 * `USE_CASES.md` lists every use case and the SQL queries it runs.
 * `GUIDE.md` is the grader/demo guide: what's in the submission, all login accounts and passwords, a step-by-step walkthrough of the demo tests, and the additional features.
