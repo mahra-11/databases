@@ -53,7 +53,7 @@ Log out with **Log out** at the top right.
 
 ## 4. Accounts
 
-### The five accounts requested for the demo
+### Demo accounts (2 customers, 1 agent, and 3 airline staff: admin, operator, normal staff)
 
 | Requested | Login | Type to choose | Password | Notes |
 |---|---|---|---|---|
@@ -61,13 +61,13 @@ Log out with **Log out** at the top right.
 | Customer 2 | `bob@example.com` | Customer | `password` | Has past and upcoming flights and spending history |
 | Agent | `agent1@example.com` | Booking agent | `password` | Works for China Eastern and Air China |
 | Admin | `ce_admin` | Airline staff | `password` | China Eastern, **Admin + Operator** permissions |
-| Staff | `ce_staff` | Airline staff | `password` | China Eastern, **no permissions** |
+| Operator | `ce_operator` | Airline staff | `password` | China Eastern, **Operator** only (can change flight status, can't create things) |
+| Normal staff | `ce_staff` | Airline staff | `password` | China Eastern, **no permissions** |
 
 ### All other sample accounts (password `password` for all)
 
 | Type | Login | Notes |
 |---|---|---|
-| Airline staff | `ce_operator` | China Eastern, **Operator** only (can change flight status, can't create things) |
 | Airline staff | `ca_admin` | Air China, Admin + Operator |
 | Airline staff | `dl_admin` | Delta, Admin + Operator |
 | Booking agent | `agent2@example.com` | Works for Delta |
