@@ -5,6 +5,7 @@ on top of the posted Part 2 relational schema. It supports three types of users:
 booking agents and airline staff. Each one has their own home page and use cases.
 
 * `USE_CASES.md` lists every use case and the SQL queries it runs.
+* `GUIDE.md` is the grader/demo guide: what's in the submission, all login accounts and passwords, a step-by-step walkthrough of the demo tests, and the additional features.
 * The file list is below.
 
 ## Setup
@@ -120,6 +121,7 @@ CALL airline_revenue_split('China Eastern', 12);
 | `sql/schema.sql` | `CREATE TABLE` statements, plus the triggers and stored procedures (see below). |
 | `sql/sample_data.sql` | Sample airlines, airports, airplanes, users, flights and tickets. |
 | `requirements.txt` | Python packages: Flask, PyMySQL, and cryptography (needed for MySQL 8+ logins). |
+| `GUIDE.md` | Grader and demo guide: where each hand-in item is, how to log in, every sample account and password, step-by-step demo tests, and the bonus features. |
 | `DEPLOY.md` | Step-by-step guide for hosting the app on PythonAnywhere. |
 | `deploy/pythonanywhere_wsgi.py` | Template for the PythonAnywhere startup (WSGI) file that sets the database settings. |
 
