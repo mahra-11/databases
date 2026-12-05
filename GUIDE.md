@@ -106,6 +106,7 @@ Staff only ever see and change **their own airline's** data.
 4. Log in with the new account, choosing the matching type.
 
 Notes:
+
 - A duplicate email or username is rejected.
 - New **staff** start with no permissions. An Admin grants them on **Grant permissions**.
 - New **agents** can't sell tickets until an Admin adds them on **Add booking agents**.
@@ -145,6 +146,7 @@ A duplicate ID for the same airline is rejected.
 3. Click **Create flight**. You see *"Flight 888 created."* If the departure is within 30 days, it also appears in the list below.
 
 These are rejected:
+
 - arrival not after departure
 - the same airport for departure and arrival
 - an airplane from another airline
@@ -152,11 +154,13 @@ These are rejected:
 
 ### 7. Customer / agent purchases tickets
 **Customer:**
+
 1. Log in as `alice@example.com` → **Search for flights & purchase tickets**.
 2. From `Shanghai`, To `Beijing` → **Search** → **Buy** on flight 201 → confirm.
 3. You see *"Ticket #… purchased…"*, and it appears in **My flights**.
 
 **Agent:**
+
 1. Log in as `agent1@example.com` → **Search for flights & purchase tickets for customers**.
 2. Search, type `bob@example.com` next to a flight, and click **Buy**.
 3. It appears in the agent's **My flights**, and **Commission** goes up.
