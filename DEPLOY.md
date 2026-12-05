@@ -49,6 +49,5 @@ cd ~/databases && git pull
 Then click **Reload** on the Web tab. To reset the sample data (fresh dates, test purchases removed),
 run the two commands from step 3 again.
 
-## Keep it running
-Free web apps are switched off if nobody extends them. Before grading, open the Web tab and click
-**"Run until 3 months from today"**.
+(This step was not done due to time constraints) 
+
