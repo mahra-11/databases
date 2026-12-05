@@ -33,7 +33,7 @@ booking agents and airline staff. Each one has their own home page and use cases
    ```bash
    export DB_USER=root DB_PASSWORD=yourpassword
    ```
-5. Run the app and open http://127.0.0.1:5000:
+5. Run the app and open http://127.0.0.1:5001 (not 5000: on Macs, AirPlay Receiver uses port 5000 and shows "Access denied / 403"):
    ```bash
    python app.py
    ```

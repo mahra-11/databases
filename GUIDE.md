@@ -31,7 +31,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://127.0.0.1:5000**. If MySQL's root user has a password, start the app with
+Open **http://127.0.0.1:5001**. (The app uses port 5001 because on Macs, AirPlay Receiver takes port 5000 and the browser shows "Access to 127.0.0.1 was denied – HTTP ERROR 403".) If MySQL's root user has a password, start the app with
 `DB_PASSWORD=yourpassword python app.py`.
 
 All sample dates are relative to when `sample_data.sql` is loaded, so there are always past flights for the
@@ -114,14 +114,14 @@ Notes:
 ### 2. The session is released after logging out
 1. Log in as `alice@example.com` and open **My spending** (address `/customer/spending`).
 2. Click **Log out**. A "Goodbye" page appears.
-3. Paste `http://127.0.0.1:5000/customer/spending` into the address bar again. You're sent to the login page with
+3. Paste `http://127.0.0.1:5001/customer/spending` into the address bar again. You're sent to the login page with
    *"Please log in with a customer account to use that page."*
 
 Logout runs `session.clear()`, and every page checks the session on the server. See `README.md` → **Security**.
 
 ### 3. Staff cannot create a new airport
 1. Log in as `ce_staff` (Airline staff). The home page shows no **Administration** links.
-2. Type `http://127.0.0.1:5000/staff/airports` in the address bar.
+2. Type `http://127.0.0.1:5001/staff/airports` in the address bar.
 3. You're sent back to the home page with *You need the "Admin" permission to do that.*
 
 The permission is read from the database on every request, so typing the address directly doesn't get around it.

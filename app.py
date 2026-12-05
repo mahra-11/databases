@@ -1,7 +1,12 @@
 """Air Ticket Reservation System - Flask entry point.
 
-Run:  python app.py      (then open http://127.0.0.1:5000)
+Run:  python app.py      (then open http://127.0.0.1:5001)
+
+Port 5001 is used because macOS AirPlay Receiver takes port 5000.
+Set PORT to use another port, e.g.  PORT=8000 python app.py
 """
+import os
+
 from flask import Flask, render_template, session
 
 import config
@@ -50,4 +55,4 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=int(os.environ.get("PORT", "5001")))
